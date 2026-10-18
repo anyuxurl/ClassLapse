@@ -2,7 +2,7 @@
 
 > 静默运行于希沃白板（或任何 Windows 教室一体机）的自动拍照工具。按计划用指定摄像头拍照存盘，方便后期把一节课/一学期合成延时视频。
 
-当前版本：**v0.4.0 · 一年运行可靠性版**。版本变更见 [CHANGELOG.md](CHANGELOG.md)，项目演进见 [开发历程](docs/development-history.md)，发布规则见 [版本管理](docs/versioning.md)。
+当前版本：**v0.5.1 · 界面回退与发布修复版**。版本变更见 [CHANGELOG.md](CHANGELOG.md)，项目演进见 [开发历程](docs/development-history.md)，发布规则见 [版本管理](docs/versioning.md)。
 
 ## 功能
 
@@ -58,7 +58,7 @@
 
 ```powershell
 dotnet build -c Release
-dotnet test                   # 期望 73 个 pass（含 6 个采集可靠性测试）
+dotnet test                   # 期望 91 个 pass（含 6 个采集可靠性测试）
 ```
 
 ### 发布
