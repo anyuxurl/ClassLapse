@@ -58,8 +58,7 @@ $dotnetArgs = @(
     "-o", $OutputDir,
     "-p:PublishSingleFile=true",
     "-p:IncludeNativeLibrariesForSelfExtract=true",
-    "-p:DebugType=embedded",
-    "-p:EnableCompressionInSingleFile=true"
+    "-p:DebugType=embedded"
 )
 
 if ($FrameworkDependent) {
@@ -67,6 +66,8 @@ if ($FrameworkDependent) {
     Write-Host "Mode: framework-dependent (~5MB, requires .NET 8 Runtime on target)" -ForegroundColor DarkGray
 } else {
     $dotnetArgs += @("--self-contained", "true")
+    # Single-file compression only exists for self-contained bundles (NETSDK1176).
+    $dotnetArgs += @("-p:EnableCompressionInSingleFile=true")
     Write-Host "Mode: self-contained (~65MB, no runtime needed on target)" -ForegroundColor DarkGray
 }
 
