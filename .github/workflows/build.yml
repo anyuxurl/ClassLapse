@@ -26,3 +26,35 @@ jobs:
           name: TickLapse-win-x64
           path: TickLapse-v*-win-x64.zip
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TickLapse-win-x64
+          path: package
+      - name: Publish the tested Windows package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          cat > release-notes.md <<'NOTES'
+          ## TickLapse
+
+          ClassLapse is now TickLapse. The executable, configuration directory, UI, CLI, source projects and package all use the new name.
+
+          - Existing configuration, logs and capture history are copied without removing the originals or changing the photo output path.
+          - Existing Windows startup entries are migrated to TickLapse after the replacement is written successfully.
+          - Windows tests and standalone packaging pass before this release is published.
+
+          Download the Windows x64 ZIP, extract it and run `TickLapse.exe`. The .NET 8 runtime is included. FFmpeg is required separately for video composition.
+
+          Camera capture and device compatibility should be checked on the target Windows device.
+          NOTES
+          gh release create "$RELEASE_TAG" "package/TickLapse-$RELEASE_TAG-win-x64.zip" --verify-tag --title "TickLapse $RELEASE_TAG" --notes-file release-notes.md
