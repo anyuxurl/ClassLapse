@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Publish ClassLapse as a single-file Windows .exe.
+    Publish TickLapse as a single-file Windows .exe.
 
 .DESCRIPTION
     Default mode: self-contained single .exe (~65MB), no runtime needed on
@@ -19,8 +19,8 @@
     Output directory. Default: publish/
 
 .PARAMETER Zip
-    After building, package OutputDir into ClassLapse-v{version}-win-x64.zip
-    next to it. Adds README + deployment.md from docs/ if present.
+    After building, package OutputDir into TickLapse-v{version}-win-x64.zip
+    next to it. Adds the root README, changelog and docs, plus a root deployment.md.
 
 .EXAMPLE
     ./publish.ps1                  # self-contained, into ./publish/
@@ -37,19 +37,27 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = $PSScriptRoot
-$projectPath = Join-Path $repoRoot "src/ClassLapse/ClassLapse.csproj"
+$projectPath = Join-Path $repoRoot "src/TickLapse/TickLapse.csproj"
+
+# A reused pre-rename output directory could put both applications in the zip.
+# Preserve the old artifact and ask for a clean directory instead of deleting it.
+$legacyExe = Join-Path $OutputDir "ClassLapse.exe"
+if (Test-Path $legacyExe) {
+    Write-Error "Old ClassLapse output exists at $legacyExe. Choose a clean -OutputDir for TickLapse."
+    exit 1
+}
 
 # Probe version from csproj. Use regex instead of [xml] parsing: PowerShell 5.x
 # Get-Content defaults to the system code page (GBK on Chinese Windows), which
 # mangles UTF-8 csproj content with Chinese text and breaks XML parsing.
 $csprojText = Get-Content $projectPath -Raw -Encoding UTF8
 if ($csprojText -notmatch '<Version>([^<]+)</Version>') {
-    Write-Error "ClassLapse.csproj does not contain a <Version> value."
+    Write-Error "TickLapse.csproj does not contain a <Version> value."
     exit 1
 }
 $version = $matches[1]
 
-Write-Host "ClassLapse v$version" -ForegroundColor Cyan
+Write-Host "TickLapse v$version" -ForegroundColor Cyan
 
 $dotnetArgs = @(
     "publish", $projectPath,
@@ -77,7 +85,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-$exe = Join-Path $OutputDir "ClassLapse.exe"
+$exe = Join-Path $OutputDir "TickLapse.exe"
 if (-not (Test-Path $exe)) {
     Write-Error "Publish completed but $exe was not produced."
     exit 1
@@ -87,13 +95,24 @@ $size = (Get-Item $exe).Length / 1MB
 Write-Host ("Built {0} ({1:N1} MB)" -f $exe, $size) -ForegroundColor Green
 
 # Drop user docs next to the .exe so a USB-stick deploy is self-explanatory
-$readme = Join-Path $repoRoot "docs/README.md"
+$readme = Join-Path $repoRoot "README.md"
 $deployment = Join-Path $repoRoot "docs/deployment.md"
-if (Test-Path $readme) { Copy-Item $readme (Join-Path $OutputDir "README.md") -Force }
-if (Test-Path $deployment) { Copy-Item $deployment (Join-Path $OutputDir "deployment.md") -Force }
+$changelog = Join-Path $repoRoot "CHANGELOG.md"
+foreach ($document in @($readme, $deployment, $changelog)) {
+    if (-not (Test-Path $document)) {
+        Write-Error "Required user document is missing: $document"
+        exit 1
+    }
+}
+Copy-Item $readme (Join-Path $OutputDir "README.md") -Force
+Copy-Item $deployment (Join-Path $OutputDir "deployment.md") -Force
+Copy-Item $changelog (Join-Path $OutputDir "CHANGELOG.md") -Force
+$packagedDocs = Join-Path $OutputDir "docs"
+New-Item -ItemType Directory -Path $packagedDocs -Force | Out-Null
+Copy-Item (Join-Path $repoRoot "docs/*.md") $packagedDocs -Force
 
 if ($Zip) {
-    $zipName = "ClassLapse-v$version-win-x64.zip"
+    $zipName = "TickLapse-v$version-win-x64.zip"
     # Put the zip next to OutputDir, or in the current directory when
     # OutputDir is a bare relative name (Split-Path returns "" in PS 5.x
     # and Join-Path "" $zipName then throws "path cannot be empty").

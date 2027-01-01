@@ -30,6 +30,7 @@ publish/
 [Pp]ublish/
 *.publishsettings
 PublishScripts/
+/TickLapse-v*-win-x64.zip
 
 ## IDE
 .idea/
@@ -46,7 +47,7 @@ PublishScripts/
 Thumbs.db
 desktop.ini
 
-## ClassLapse — runtime data must never be committed
+## TickLapse — runtime data must never be committed
 **/config.json
 **/config.bak.*
 logs/

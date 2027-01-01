@@ -1,0 +1,28 @@
+name: Build TickLapse
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run Windows tests
+        run: dotnet test TickLapse.sln -c Release
+      - name: Build the standalone Windows package
+        shell: pwsh
+        run: ./publish.ps1 -Zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TickLapse-win-x64
+          path: TickLapse-v*-win-x64.zip
+          if-no-files-found: error

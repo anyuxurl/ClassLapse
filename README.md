@@ -1,13 +1,13 @@
-# ClassLapse · 课堂延时
+# TickLapse · 课堂延时
 
 > 静默运行于希沃白板（或任何 Windows 教室一体机）的自动拍照工具。按计划用指定摄像头拍照存盘，方便后期把一节课/一学期合成延时视频。
 
-当前版本：**v0.5.1 · 界面回退与发布修复版**。版本变更见 [CHANGELOG.md](CHANGELOG.md)，项目演进见 [开发历程](docs/development-history.md)，发布规则见 [版本管理](docs/versioning.md)。
+当前源码版本：**v0.6.0 · 品牌迁移版**（原名 ClassLapse）。版本变更见 [CHANGELOG.md](CHANGELOG.md)，项目演进见 [开发历程](docs/development-history.md)，发布规则见 [版本管理](docs/versioning.md)。
 
 ## 功能
 
 - **完全静默**——不弹窗、不出声、不闪屏，老师上课无感知
-- **极低占用**——闲置 CPU 0%、内存 < 60 MB
+- **轻量运行**——托盘驻留、按计划短时调用摄像头；实际资源占用请在目标设备上验收
 - **可选摄像头**——避开展台等老师上课会调用的设备
 - **被占用即让**——目标摄像头被希沃主软件抢走时静默跳过 + 写日志，绝不抢设备
 - **可靠采集**——照片唯一命名 + 同目录原子写盘，异常退出由守护进程自动拉起，每次成功/失败都有独立流水
@@ -21,10 +21,10 @@
 
 ## 截图
 
-托盘菜单（运行中绿色 / 被占用黄色 / 错误红色，三色"CL"标志）：
+托盘菜单（运行中绿色 / 被占用黄色 / 错误红色，三色"TL"标志）：
 
 ```
-[绿] ClassLapse · 运行中
+[绿] TickLapse · 运行中
 今日已拍: 384 张
 最后成功: 今天 16:42:30
 摄像头: USB Camera (HD Webcam)
@@ -47,6 +47,8 @@
 
 完整步骤、首次配置向导、烟雾验收清单、卸载流程见 **[docs/deployment.md](docs/deployment.md)**。
 
+从 ClassLapse 升级时先从托盘正常退出旧程序。新版本迁移旧配置并保留原配置目录，沿用配置里的照片输出路径，不移动或删除已有素材。升级后在设置里确认计划、暂停状态和开机自启。
+
 ## 开发
 
 ### 环境
@@ -58,7 +60,7 @@
 
 ```powershell
 dotnet build -c Release
-dotnet test                   # 期望 91 个 pass（含 6 个采集可靠性测试）
+dotnet test -c Release        # 运行当前测试；旧版 v0.5.1 的基线为 91 个通过
 ```
 
 ### 发布
@@ -66,20 +68,22 @@ dotnet test                   # 期望 91 个 pass（含 6 个采集可靠性测
 ```powershell
 ./publish.ps1                 # 默认 self-contained (~65MB)，没装 .NET Runtime 也能跑
 ./publish.ps1 -FrameworkDependent   # ~5MB，但目标机需要 .NET 8 Runtime
-./publish.ps1 -Zip            # 同时打 ClassLapse-vX.Y.Z-win-x64.zip
+./publish.ps1 -Zip            # 同时打 TickLapse-vX.Y.Z-win-x64.zip
 ```
+
+源码版本与下载版本分开核对：[Releases](https://github.com/anyuxurl/TickLapse/releases) 中的旧 `v0.5.1` 附件仍为 `ClassLapse-v0.5.1-win-x64.zip`，运行文件仍叫 `ClassLapse.exe`。它不是 TickLapse 新版包；`v0.6.0` 的文件名应为 `TickLapse-v0.6.0-win-x64.zip`，以实际 Release 附件为准。
 
 ### 仓库结构
 
 ```
-ClassLapse/
-├── ClassLapse.sln
+TickLapse/
+├── TickLapse.sln
 ├── README.md                         # ← 你正在看
 ├── publish.ps1                       # 发布脚本
 ├── docs/
 │   └── deployment.md                 # 部署到希沃白板的全流程
 ├── src/
-│   ├── ClassLapse/
+│   ├── TickLapse/
 │   │   ├── App.xaml(.cs)             # 入口：CLI 模式 / 首次运行向导 / 正常托盘启动
 │   │   ├── TrayApp.cs                # H.NotifyIcon 托盘 + Scheduler 订阅 + 拍照写盘
 │   │   ├── Core/
@@ -97,13 +101,13 @@ ClassLapse/
 │   │   │   ├── CameraEnumerator.cs   # DirectShow VideoInputDevice 枚举
 │   │   │   ├── CameraService.cs      # 异步 TryCaptureAsync，立即释放设备（beforeEncode 钩子供烧水印）
 │   │   │   ├── ConfigStore.cs        # JSON 读写 + 原子 .tmp+Replace + 损坏自愈 + 启动迁移
-│   │   │   ├── AutoStartManager.cs   # HKCU\Run\ClassLapse
+│   │   │   ├── AutoStartManager.cs   # HKCU\Run\TickLapse
 │   │   │   ├── StorageJanitor.cs     # 按天数+磁盘上限滚动清理
 │   │   │   ├── Logger.cs             # 按天滚动文本日志
 │   │   │   └── DevCli.cs             # --list-cameras / --capture <idx> <out>
 │   │   ├── Models/                   # AppConfig / ScheduleConfig / ScheduleEntry / TimelapseConfig / WatermarkConfig ...
 │   │   └── Views/                    # SettingsWindow（5 Tab）+ TimelapseWindow（合成延时）
-│   └── ClassLapse.Tests/             # xUnit (Schedule / Config / Reliability / Ffmpeg* / CaptureLibrary / Watermark)
+│   └── TickLapse.Tests/             # xUnit (Schedule / Config / Reliability / Ffmpeg* / CaptureLibrary / Watermark)
 └── .gitignore
 ```
 
@@ -119,16 +123,16 @@ ClassLapse/
 `.exe` 不带参数 → 托盘模式。带 `--` 开头参数 → CLI 工具：
 
 ```powershell
-ClassLapse.exe --list-cameras            # 列出所有 USB 摄像头
-ClassLapse.exe --capture 0 test.jpg      # 用 0 号摄像头拍一张存到 test.jpg
-ClassLapse.exe --help
+TickLapse.exe --list-cameras            # 列出所有 USB 摄像头
+TickLapse.exe --capture 0 test.jpg      # 用 0 号摄像头拍一张存到 test.jpg
+TickLapse.exe --help
 ```
 
-> 从 PowerShell 跑看不到输出时用 `.\ClassLapse.exe --list-cameras | Out-Default`，或 `dotnet run --project src/ClassLapse -- --list-cameras`。
+> 从 PowerShell 跑看不到输出时用 `.\TickLapse.exe --list-cameras | Out-Default`，或 `dotnet run --project src/TickLapse -- --list-cameras`。
 
 ## 合成延时视频
 
-**内置（推荐）**：托盘菜单 → **🎬 合成延时视频...** → 勾选要合成的日期（可多选，跨天/整学期按时间顺序拼接）→ 选帧率 / 分辨率 → 开始。需要机器上有 **ffmpeg**：把 `ffmpeg.exe` 放到 `ClassLapse.exe` 同目录、加进系统 PATH，或在对话框里手动指定。合成在后台进行，**不打断拍照**。详见 [docs/deployment.md](docs/deployment.md)。
+**内置（推荐）**：托盘菜单 → **🎬 合成延时视频...** → 勾选要合成的日期（可多选，跨天/整学期按时间顺序拼接）→ 选帧率 / 分辨率 → 开始。需要机器上有 **ffmpeg**：把 `ffmpeg.exe` 放到 `TickLapse.exe` 同目录、加进系统 PATH，或在对话框里手动指定。合成在后台进行，**不打断拍照**。详见 [docs/deployment.md](docs/deployment.md)。
 
 **手动（高级 / 备选）**：输出目录下任一日期文件夹（例如 `2026-05-17/`）：
 
@@ -141,4 +145,4 @@ ffmpeg -framerate 30 -pattern_type glob -i '*.jpg' \
 
 ## 许可
 
-私有项目，未公开授权。
+仓库公开，尚未设置独立开源许可证。

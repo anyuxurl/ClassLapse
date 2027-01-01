@@ -1,4 +1,4 @@
-# ClassLapse 部署到希沃白板
+# TickLapse 部署到希沃白板
 
 > 把一台希沃白板（或任何 Windows 10/11 教室一体机）从"空白系统"变成"开机即静默拍照"的全步骤。预计耗时 15 分钟。
 
@@ -12,18 +12,30 @@ git pull
 ```
 
 会产出：
-- `publish/ClassLapse.exe`（~65 MB，已内嵌 .NET 8 Runtime）
-- `publish/README.md` + `publish/deployment.md`
-- `ClassLapse-v0.4.0-win-x64.zip`（解压即用；文件名版本来自项目文件）
+- `publish/TickLapse.exe`（已内嵌 .NET 8 Runtime，大小以本次产物为准）
+- `publish/README.md`、`publish/CHANGELOG.md`、`publish/docs/`（保留离线文档链接）及根目录 `publish/deployment.md`
+- `TickLapse-v0.6.0-win-x64.zip`（解压即用；文件名版本来自项目文件）
 
 把 zip 拷到 U 盘，或者放 OneDrive、坚果云之类。
+
+从 [Releases](https://github.com/anyuxurl/TickLapse/releases) 下载时核对实际文件：旧 `v0.5.1` 包仍名为 `ClassLapse-v0.5.1-win-x64.zip`，里面是 `ClassLapse.exe`。新名称的包必须由新版源码构建，不能只重命名旧 zip。
+
+### 从旧 ClassLapse 升级
+
+1. 先从旧程序托盘正常退出，避免旧守护进程把它重新启动；旧程序还在运行时，新版会阻止同时启动采集。
+2. 将新版解压到独立的 `D:\Tools\TickLapse\`，保留旧安装目录和已有照片，启动 `TickLapse.exe`。
+3. 新版将 `%AppData%\ClassLapse\` 下的配置、日志和采集流水复制到 `%AppData%\TickLapse\`；保留旧目录，不覆盖新目录已有文件。若配置迁移失败且新配置尚不存在，会继续读取旧配置并在日志记录原因。
+4. 照片输出目录沿用原配置，不移动或删除已有照片。打开设置，核对计划、摄像头、输出路径和暂停状态。
+5. 原来启用自启动时，新版成功写入指向新 EXE 的 `TickLapse` 项后再清理旧 `ClassLapse` 项；关闭自启动会清理两项。重启 Windows 后再确认只运行一份程序。
+
+以下首次运行步骤用于没有旧配置的新安装。
 
 ## 1. 拷贝到希沃白板
 
 希沃一体机的 Windows 桌面上：
 
-1. 解压 zip 到 `D:\Tools\ClassLapse\`（**不要**放 `C:\Program Files`，那里需要管理员权限会让首次写配置失败）
-2. 双击 `ClassLapse.exe` 启动
+1. 解压 zip 到 `D:\Tools\TickLapse\`（**不要**放 `C:\Program Files`，那里需要管理员权限会让首次写配置失败）
+2. 双击 `TickLapse.exe` 启动
 
 ## 2. 首次运行向导
 
@@ -63,33 +75,37 @@ git pull
 - 成功会在屏幕上弹出图片查看器显示一张测试照片，验证摄像头能正常出图
 - 失败可能是：① 选错了被希沃主软件占用的设备；② 设备驱动有问题
 
-### Tab 3 · 存储
+### Tab 3 · 水印
 
-**输出文件夹**：建议 `D:\ClassLapse\Captures\`（同 D 盘但跟 .exe 分开）。**不要选 OneDrive 同步目录**，会被云盘频繁占用文件锁导致拍照失败。
+按需要设置时间戳水印的开关、格式、位置、颜色和字号。水印在拍照时写入图片，合成视频会保留它。
+
+### Tab 4 · 存储
+
+**输出文件夹**：建议 `D:\TickLapse\Captures\`（同 D 盘但跟 .exe 分开）。**不要选 OneDrive 同步目录**，会被云盘频繁占用文件锁导致拍照失败。
 
 **自动清理**：建议先**不开**，等用了一周看实际磁盘占用再回来调。
 
-### Tab 4 · 关于
+### Tab 5 · 关于
 
 勾选 **开机自动启动 (HKCU\Run)** → 确定。这一步写注册表，无需管理员权限。
 
 ## 3. 验收烟雾清单
 
-按顺序跑一遍，全部 ✅ 才能算部署成功。
+按顺序跑一遍，全部 ✅ 才能算部署成功。源码构建或单元测试通过不替代 Windows 设备上的这份验收。
 
 | # | 步骤 | 期望结果 |
 |---|---|---|
-| 1 | 关机 → 开机 | 进入桌面 **5 秒内**右下角托盘出现绿色 "CL" 图标 |
+| 1 | 关机 → 开机 | 进入桌面后右下角托盘出现 "TL" 图标；按当前采集状态显示绿色、黄色或红色 |
 | 2 | 右键托盘 → 设置 → 关于 | 看到正确的版本号 + 配置/日志路径 |
 | 3 | 右键托盘 → 立即拍一张（测试） | 在输出文件夹今天的目录里出现一张 JPG |
 | 4 | 查看托盘状态顶部 | “最后成功”显示刚才的拍摄时间，重启程序后仍能恢复 |
 | 5 | 把当前时间设在拍照窗口内，等一个间隔周期 | 自动产生第二张 JPG，文件名带毫秒且不会覆盖已有照片 |
-| 6 | 在任务管理器里结束 ClassLapse 进程一次 | 守护进程自动重新启动 ClassLapse；从托盘正常“退出”则不会重启 |
+| 6 | 在任务管理器里结束 TickLapse 进程一次 | 守护进程自动重新启动 TickLapse；从托盘正常“退出”则不会重启 |
 | 7 | 打开希沃自带相机 APP | 我们的图标 30 秒内变黄 |
 | 8 | 关闭希沃相机 APP | 图标 5 分钟内变回绿 |
 | 9 | 把电脑挂着，5 分钟内每 10 秒拍一张 | 输出目录里有 30 ± 2 张 |
-| 10 | 任务管理器观察 | 闲置时 CPU 0%、内存 < 60 MB |
-| 11 | 拍照瞬间任务管理器 | CPU 峰值 < 15% |
+| 10 | 任务管理器观察 | 记录目标设备的闲置 CPU、内存占用，确认不影响正常课堂操作 |
+| 11 | 拍照瞬间任务管理器 | 记录采集峰值，确认希沃主软件操作与摄像头占用避让正常 |
 | 12 | 关闭程序 → 双击 .exe 重启 | 拍照计划、暂停状态、自启动设置都保留 |
 
 如果有某一项 ❌，看下面 FAQ。
@@ -104,7 +120,7 @@ git pull
 | 看今天拍了几张 | 右键托盘看顶部状态（今日数量 + 最后成功拍摄时间） |
 | 调试出问题 | 右键托盘 → 设置 → 关于 → 日志目录"打开" |
 
-每次拍摄尝试还会写入 `%AppData%\ClassLapse\capture-journal\yyyy-MM-dd.jsonl`。这里会记录成功文件路径、分辨率、耗时，以及摄像头或写盘失败原因，适合排查某一天为什么出现断档。
+每次拍摄尝试还会写入 `%AppData%\TickLapse\capture-journal\yyyy-MM-dd.jsonl`。这里会记录成功文件路径、分辨率、耗时，以及摄像头或写盘失败原因，适合排查某一天为什么出现断档。
 
 ## 5. 合成延时视频
 
@@ -114,7 +130,7 @@ git pull
 
 本工具**不打包 ffmpeg**（避免发布体积翻倍）。三选一把 ffmpeg 提供给它：
 
-- **放同目录**（最简单）：下载 Windows 版静态 `ffmpeg.exe`（gyan.dev 或 BtbN 的构建），放到 `D:\Tools\ClassLapse\`（与 `ClassLapse.exe` 同目录）。
+- **放同目录**（最简单）：下载 Windows 版静态 `ffmpeg.exe`（gyan.dev 或 BtbN 的构建），放到 `D:\Tools\TickLapse\`（与 `TickLapse.exe` 同目录）。
 - **装进 PATH**：把 ffmpeg 所在目录加进系统 PATH。
 - **手动指定**：在合成窗口顶部点「选择 ffmpeg.exe」，选一次即记住。
 
@@ -140,7 +156,7 @@ git pull
 A：摄像头被别的程序长期占用。日志会写明是哪种失败（DeviceBusy / Timeout）。打开希沃任务栏看是不是希沃的"摄像头"窗口没关。
 
 **Q：开机后没看到托盘图标**
-A：① 检查 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\ClassLapse` 是否存在；② 检查托盘是否被 Windows 折叠到了"^"展开按钮里；③ 看日志最近一条是否有 ERROR。
+A：① 检查 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\TickLapse` 是否存在；② 检查托盘是否被 Windows 折叠到了"^"展开按钮里；③ 看日志最近一条是否有 ERROR。
 
 **Q：教室断电恢复后程序没起**
 A：希沃白板的"硬关机"可能跳过用户 logon。在希沃后台启用 "Windows 自动登录"，开机自启就会触发。
@@ -160,11 +176,11 @@ A：不行（也不打算做）。本工具是离线纯拍照，不开任何网�
 
 ## 7. 卸载
 
-1. 右键托盘 → 退出
-2. 右键托盘 → 设置 → 关于 → 取消勾选"开机自动启动"，点确定（写注册表删自启项）
-3. 关掉设置窗口、关闭程序
-4. 删除 `D:\Tools\ClassLapse\` 整个文件夹
-5. （可选）删除 `%AppData%\ClassLapse\` 清理配置和日志
-6. （可选）删除 `D:\ClassLapse\Captures\` 清理图片
+1. 右键托盘 → 设置 → 关于 → 取消勾选"开机自动启动"，点确定（清理新旧自启项）
+2. 关掉设置窗口
+3. 右键托盘 → 退出
+4. 删除 `D:\Tools\TickLapse\` 整个文件夹
+5. （可选）删除 `%AppData%\TickLapse\` 清理配置和日志
+6. （可选）删除 `D:\TickLapse\Captures\` 清理图片
 
-注册表只动了 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\ClassLapse` 一个值，已经在步骤 2 删掉。无其他系统副作用。
+升级兼容涉及 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `TickLapse` 和旧 `ClassLapse` 自启值，关闭自启动时会清理两项。迁移留下的 `%AppData%\ClassLapse\` 备份目录可保留；删除任何照片前先确认需要保留的素材已另行备份。
